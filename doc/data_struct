@@ -1,0 +1,18 @@
+数据结构采取传统的
+
+1.kv -> 结构体
+char *key
+char *value
+
+typedef Entry
+
+
+2.Node -> 链表
+Entry *value
+Node *next_node
+
+typedef node
+
+
+
+
