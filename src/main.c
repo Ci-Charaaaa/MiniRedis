@@ -3,6 +3,9 @@
 #include "kvstore.h"
 #include <stdlib.h>
 #include <signal.h>
+#include <errno.h>
+#include <unistd.h>
+#include <sys/wait.h>
 
 // 判断SIGTIN是否出现
 static volatile sig_atomic_t g_stop = 0;
@@ -22,11 +25,12 @@ int main(void) {
     // 初始化
     Node *node = malloc(sizeof(Node));
     if(node == NULL) return 1;
-    kv_init(node);
-
+    
+    if(kv_load(node,"data/dump.rdb") < 0) kv_init(node);
     // 定义自变量
     char line[256];
     char *cmd, *key, *value;
+    int p_son_id;
 
     while(g_stop == 0){
 
@@ -73,23 +77,93 @@ int main(void) {
                 printf("%s\n",value);
                 continue;
 
-            }else{
+            } else {
 
                 printf("usage: GET <key>\n");
 
             }
-
         }else if(strcmp(cmd,"EXIT") == 0){
+
             printf("thinks for u use\n");
             break;
-        }else{
-            printf("usage: SET|GET|EXIT \n");
+
+        }else if (strcmp(cmd, "SAVE") == 0) {
+
+            p_son_id = fork();
+
+            if (p_son_id > 0) {
+                printf("Saving started...\n");
+                continue;
+
+            } else if (p_son_id == 0) {
+
+                // 测试代码
+                // unsigned int seconds = 10;
+                // printf("sleep for 10s\n");
+                // sleep(seconds);
+
+                if (kv_save(node, "data/dump.rdb.tmp") == 0) {
+                    goto successed;
+                } else {
+                    printf("save failed\n");
+                    goto fail;
+                }
+            } else {
+                    perror("fork");
+                    printf("save failed, please retry\n");
+            }
+
+            continue;
+        }else if (strcmp(cmd, "DEL") == 0) {
+
+            key = strtok(NULL," \t");
+
+            if(key != NULL){
+
+                kv_dele(node,key);
+                continue;
+
+            } else {
+
+                printf("usage: DEL <key>\n");
+
+            }
+
+            continue;
+        }
+        else{
+            printf("usage: SET|GET|EXIT|DEL \n");
         }
 
         
     }
 
+    while (waitpid(-1, NULL, 0) > 0) { }
     kv_free(node);
+
+successed:
+    if(p_son_id == 0 ){
+        printf("p_son over and successed\n");
+
+        // 测试代码
+        // unsigned int seconds = 10;
+        // printf("sleep for 10s\n");
+        // sleep(seconds);
+        // printf("wake up\n");
+
+        rename("data/dump.rdb.tmp","data/dump.rdb");
+        _exit(0);
+    }
+fail:
+    if(p_son_id == 0 ){
+        printf("p_son over and fail\n");
+        unlink("data/dump.rdb.tmp");
+        _exit(0);
+    }
+
+
+
+
     printf("bye\n");
     return 0;
 
