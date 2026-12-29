@@ -1,0 +1,77 @@
+
+网络连接在linux中的流程,此处以TCP为例:
+
+服务端：	
+	用户声明套接字的fd,用于操作内核里的真套接字:然后用setsockopt()通过fd去配置套接字的选项:再
+声明一个sockaddr用于存放IP、端口等信息,通过bind()把addr存储的信息从fd传到内核的套接字上,
+用完即抛,继续使用fd操作套接字,最后用listen监听客户端请求,准备接收,客户端发来connect请求,于是
+监听把该客户端加入队列,accept则负责处理该客户端的事务请求,客户端会把请求发到服务器的接收缓冲区
+,accept会先再创建一个在服务器的client_fd,通过这个fd写回复,再把回复发到本地发送缓冲区里,然后发
+送给客户端
+
+客户端：
+声明一个本地客户端的fd,用于连接服务器,客户端通过远程IP和端口,把信息写入到fd操作的socket的一条远
+程连接,然后把请求写入到本地发送缓冲区,发送给服务器
+
+
+
+常用函数解释：
+	1.socket()
+	用于声明套接字描述符
+	eg:
+		int socket(int domain, int type, int protocol);
+		domain: 协议簇,常用的有AF_INET(IPv4)、AF_INET6(IPv6)、AF_UNIX(本地通信)
+		type: 套接字类型,常用的有SOCK_STREAM(TCP)、SOCK_DGRAM(UDP)
+		protocol: 协议,通常为0,表示根据前两个参数自动选择协议
+
+	2.setsockopt()
+	用于设置套接字选项,如SO_REUSEADDR(允许端口复用),SO_KEEPALIVE(保持连接),SO_RCVBUF(接收缓冲区大小),SO_SNDBUF(发送缓冲区大小)等
+	eg:
+		int setsockopt(int sockfd, int level, int optname, const void *optval, socklen_t optlen);
+		sockfd: 套接字描述符
+		level: 选项所在的协议层,常用的有SOL_SOCKET(套接字层),IPPROTO_TCP(TCP层),IPPROTO_IP(IP层)
+		optname: 选项名,如SO_REUSEADDR,SO_KEEPALIVE,SO_RCVBUF,SO_SNDBUF等
+		optval: 选项值的指针,
+		optlen: 选项值的长度,通常为sizeof(optval)
+
+	3.bind()
+	用于绑定套接字描述符和地址信息,使得套接字可以被客户端访问
+	eg:
+		int bind(int sockfd, const struct sockaddr *addr, socklen_t addrlen);
+		sockfd: 套接字描述符
+		addr: 地址信息
+		addrlen: 地址信息的长度
+
+	4.listen()
+	用于监听客户端请求,将套接字置于监听状态,准备接收客户端
+	eg:
+		int listen(int sockfd, int backlog);
+		sockfd: 套接字描述符
+		backlog: 监听队列的长度,表示可以同时处理的客户端请求数
+
+	5.sockaddr
+	用于存放地址信息,如IP、端口等,是一个结构体,有不同的类型,如sockaddr_in(IPv4),sockaddr_in6(IPv6),sockaddr_un(本地通信)
+	结构如下：
+		struct sockaddr_in {
+			sa_family_t sin_family; 	// 协议簇,如AF_INET
+			in_port_t sin_port;     	// 端口号,网络字节序
+			struct in_addr sin_addr; 	// IP地址,网络字节序
+			unsigned char sin_zero[8]; 	// 填充,保持结构体大小为16字节
+		};
+
+	关于IP地址:一般IP地址为网络字节序,即大端序,也是点分十进制的字符串,用inet_pton(AF_INET, ip, &addr.sin_addr)
+	把点分十进制的字符串ip转换成二进制的4字节IPV4地址,并存入addr.sin_addr中时,仍然是大端序;因为不需要机器读它;
+	
+	关于端口:需要htons把它转化成16位无符号整数并切换字节序为大端序
+
+
+
+
+
+
+
+
+
+
+
+

@@ -1,0 +1,16 @@
+请求命令：
+	SET <key> <value>\n
+	GET <key>\n
+	DEL <key>\n
+	EXIT\n
+	SAVE\n
+
+响应回复：
+	SET successfully\n
+	<value>\n 或 usage: GET <key>\n
+	delete over\n 或 usage: DEL <key>\n
+	thank for u using\n
+	Saving started...\n 
+
+// 此处仅列出部分请求与响应
+

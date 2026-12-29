@@ -1,0 +1,21 @@
+{
+    "makefile.configureOnOpen": false,
+
+    // 1. 关闭 AI 整行/整段的“幽灵文本”
+    "editor.inlineSuggest.enabled": false,
+
+    // 2. 【关键】恢复传统的 IntelliSense 下拉列表
+    //    将 "other" 设为 "on"，代码区输入时才会自动弹出变量/函数建议
+    "editor.quickSuggestions": {
+        "other": "on",
+     "comments": "off",
+        "strings": "off"
+    },
+
+     // 3. 确保输入 . 或 -> 等触发字符时，建议列表能正常弹出
+     "editor.suggestOnTriggerCharacters": true,
+
+    // 4. 把“接受建议”的控制权交还给你，防止误触自动插入
+    "editor.acceptSuggestionOnEnter": "off",
+    "editor.acceptSuggestionOnCommitCharacter": false
+}
