@@ -30,9 +30,10 @@ int main(void) {
     if(kv_load(node,"data/dump.rdb") < 0) kv_init(node);
 
     // 启动服务器
-    int server_fd = server_start("127.0.0.1", 6379);
+    int epfd = -1;
+    int server_fd = server_start("127.0.0.1", 6379, &epfd);
     if (server_fd < 0) return 1;
-    server_run(node, server_fd, g_stop);
+    server_run(node, server_fd, &g_stop, &epfd);
     server_stop(server_fd, node);
 
     kv_free(node);
